@@ -1,6 +1,3 @@
-from operator import pos
-
-from matplotlib.pylab import size
 import pygame as py
 from functools import lru_cache
 
@@ -102,6 +99,7 @@ def init(screensize,world_size,freezex=False,freezey=False,fps=60,gravity=None,c
 def camera_update():
     if World_parameters.camera_follow is not None:
         World_parameters.camera_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else 0, World_parameters.camera_follow.rec.y if not World_parameters.freezey else 0)+World_parameters.camera_offset
+        World_parameters.camera_pos-=World_parameters.camera_offset
         World_parameters.background_relative_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else 0, World_parameters.camera_follow.rec.y if not World_parameters.freezey else 0)*World_parameters.background_speed
 
 class Entity:
@@ -166,12 +164,13 @@ class Entity:
 
     def late_update(self):
         pass
-
+ 
     def moveTo(self,x,y):
             chunk_size=World_parameters.chunk_size
             if self.rec.x//chunk_size!=x//chunk_size or self.rec.y//chunk_size!=y//chunk_size:    
                 if x//chunk_size>=len(World_parameters.entities) or y//chunk_size>=len(World_parameters.entities[0]) or x<0 or y<0:
                     raise IndexError("Entity cannot be moved outside the world boundaries.")
+              
                 World_parameters.entities[self.rec.x//chunk_size][self.rec.y//chunk_size].remove(self)
                 World_parameters.entities[int(x//chunk_size)][int(y//chunk_size)].append(self)
     
@@ -180,7 +179,7 @@ class Entity:
 
     def focus(self,offset=(0,0)):
         World_parameters.camera_follow=self
-        World_parameters.camera_offset=py.Vector2(offset)
+        World_parameters.camera_offset=py.Vector2(-offset[0],offset[1])
 
 
 class Block:
@@ -416,8 +415,8 @@ def objupdate():
     entities=World_parameters.entities
     blocks=World_parameters.blocks
     current_chunk=World_parameters.current_chunk
-    startx=int(max(0,current_chunk.x-1-World_parameters.camera_offset.x//World_parameters.chunk_size))
-    starty=int(max(0,current_chunk.y-1-World_parameters.camera_offset.y//World_parameters.chunk_size))
+    startx=int(max(0,current_chunk.x-1))
+    starty=int(max(0,current_chunk.y-1))
     endx=int(min(len(World_parameters.blocks),current_chunk.x+World_parameters.screen_size.x//World_parameters.chunk_size+1))
     endy=int(min(len(World_parameters.blocks[0]),current_chunk.y+World_parameters.screen_size.y//World_parameters.chunk_size+1))
     World_parameters.time+=1
@@ -461,22 +460,22 @@ def objupdate():
                         if entity.collision:
                             for block in blocks[x+r][y+c]:
                                 if entity.rec.colliderect(block.left) and entity.vel.x>0:
-                                    entity.rec.x=block.left.x-entity.rec.width+1
+                                    entity.moveTo(block.left.x-entity.rec.width+1,entity.rec.y)
                                     if entity.prevpos.x==entity.rec.x:
                                         entity.vel.x=0
                                     entity.entity_block_collision(block,'left')
                                 elif entity.rec.colliderect(block.right) and entity.vel.x<0:
-                                    entity.rec.x=block.right.x
+                                    entity.moveTo(block.right.x,entity.rec.y)
                                     if entity.prevpos.x==entity.rec.x:
                                         entity.vel.x=0
                                     entity.entity_block_collision(block,'right')
-                                if entity.rec.colliderect(block.top) and entity.vel.y>=0:
-                                    entity.rec.y=block.top.y-entity.rec.height+1
+                                if entity.rec.colliderect(block.top) and entity.vel.y>0:
+                                    entity.moveTo(entity.rec.x,block.top.y-entity.rec.height+1)
                                     if entity.prevpos.y==entity.rec.y:
                                         entity.vel.y=0
                                     entity.entity_block_collision(block,'top')
                                 elif entity.rec.colliderect(block.bottom) and entity.vel.y<0:
-                                    entity.rec.y=block.bottom.y
+                                    entity.moveTo(entity.rec.x,block.bottom.y)
                                     if entity.prevpos.y==entity.rec.y:
                                         entity.vel.y=0
                                     entity.entity_block_collision(block,'bottom')
@@ -497,7 +496,8 @@ def drawall():
     entities=World_parameters.entities
     blocks=World_parameters.blocks
     current_chunk=World_parameters.current_chunk
-    startx=int(max(0,current_chunk.x-1-World_parameters.camera_offset.x//World_parameters.chunk_size))
+    current_chunk.update(int(World_parameters.camera_pos.x//World_parameters.chunk_size),int(World_parameters.camera_pos.y//World_parameters.chunk_size))
+    startx=int(max(0,current_chunk.x-1+World_parameters.camera_offset.x//World_parameters.chunk_size))
     starty=int(max(0,current_chunk.y-1-World_parameters.camera_offset.y//World_parameters.chunk_size))
     endx=int(min(len(World_parameters.blocks),current_chunk.x+World_parameters.screen_size.x//World_parameters.chunk_size+1))
     endy=int(min(len(World_parameters.blocks[0]),current_chunk.y+World_parameters.screen_size.y//World_parameters.chunk_size+1))
