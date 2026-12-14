@@ -101,6 +101,12 @@ def camera_update():
         World_parameters.camera_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else 0, World_parameters.camera_follow.rec.y if not World_parameters.freezey else 0)+World_parameters.camera_offset
         World_parameters.camera_pos-=World_parameters.camera_offset
         World_parameters.background_relative_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else 0, World_parameters.camera_follow.rec.y if not World_parameters.freezey else 0)*World_parameters.background_speed
+    
+    if World_parameters.infinitex:
+        World_parameters.background_relative_pos.x%=World_parameters.background_size.x
+    
+    if World_parameters.infinitey:
+        World_parameters.background_relative_pos.y%=World_parameters.background_size.y
 
 class Entity:
     def __init__(self,pos,size,status=None,facing='right',image=None,colour=(255,0,0),velocity=(0,0),acceleration=(0,0),gravity=World_parameters.gravity,max_velocity=None,tag=None,collision=True,maxdirection=4):
@@ -398,15 +404,31 @@ def _font(size=20,font="Arial"):
     return font
 
 
-def set_background(image,speed=1,infinitex=False,infinitey=False,start=(0,0)):
-
+def set_background(image,speed=1,infinitex=False,infinitey=False,start=(0,0),processed=False):
+    World_parameters.background_size=py.Vector2(image.get_size())
     World_parameters.background=image
     World_parameters.background_speed=speed
     World_parameters.infinitex=infinitex
     World_parameters.infinitey=infinitey
     World_parameters.background_relative_pos.update(start)
     World_parameters.background_size=py.Vector2(image.get_size())
+    surface=None
+    if not processed:  
+        x=World_parameters.background_size.x
+        y=World_parameters.background_size.y
+        if World_parameters.infinitex:
+            x+=World_parameters.screen_size.x
+        if World_parameters.infinitey:
+            y+=World_parameters.screen_size.y
+        surface=py.surface.Surface((x,y))
+        surface.blit(image,(0,0))
+        if World_parameters.infinitex:
+            surface.blit(surface,(World_parameters.background_size.x,0))
+        if World_parameters.infinitey:
+            surface.blit(surface,(0,World_parameters.background_size.y))
 
+    World_parameters.background=image if processed else image if surface is None else surface
+    return World_parameters.background
 
 def objupdate():
 
@@ -420,8 +442,6 @@ def objupdate():
     endx=int(min(len(World_parameters.blocks),current_chunk.x+World_parameters.screen_size.x//World_parameters.chunk_size+1))
     endy=int(min(len(World_parameters.blocks[0]),current_chunk.y+World_parameters.screen_size.y//World_parameters.chunk_size+1))
     World_parameters.time+=1
-
- 
 
     if World_parameters.time%15==0:
         World_parameters.frame+=1
@@ -508,35 +528,8 @@ def drawall():
     relative_pos=World_parameters.background_relative_pos
 
     World_parameters.screen.fill((0,0,0))
-
     World_parameters.screen.blit(World_parameters.background,(0,0),(World_parameters.background_relative_pos.x,World_parameters.background_relative_pos.y,World_parameters.screen_size.x,World_parameters.screen_size.y))
-    
-    if World_parameters.infinitex:
-        diff=0
-        World_parameters.background_relative_pos.x=World_parameters.background_relative_pos.x%background_size.x
-
-        if relative_pos.x>=background_size[0]-World_parameters.screen_size[0]:
-            diff=background_size[0]-relative_pos[0]
-            World_parameters.screen.blit(World_parameters.background,(diff,0),(0,World_parameters.background_relative_pos.y,World_parameters.screen_size.x-diff,World_parameters.screen_size.y))
-    
-    if World_parameters.infinitey:
-        diff=0
-        World_parameters.background_relative_pos.y=World_parameters.background_relative_pos.y%background_size[1]
-   
-        if relative_pos.y>=background_size[1]-World_parameters.screen_size[1]:
-            diff=background_size[1]-relative_pos[1]
-            World_parameters.screen.blit(World_parameters.background,(0,diff),(World_parameters.background_relative_pos.x,0,World_parameters.screen_size.x,World_parameters.screen_size.y-diff))
-       
-    if World_parameters.infinitex and World_parameters.infinitey:
-        diffx=0
-        diffy=0
-
-        World_parameters.background_relative_pos.x=World_parameters.background_relative_pos.x%background_size.x
-        World_parameters.background_relative_pos.y=World_parameters.background_relative_pos.y%background_size.y   
-       
-        if relative_pos.x>=background_size[0]-World_parameters.screen_size[0] and relative_pos.y>=background_size[1]-World_parameters.screen_size[1]:
-            World_parameters.screen.blit(World_parameters.background,(diffx,diffy),(0,0,World_parameters.screen_size.x-diffx,World_parameters.screen_size.y-diffy))
-
+        
     for x in range(startx,endx):
         for y in range(starty,endy):
             for block in blocks[x][y]:
