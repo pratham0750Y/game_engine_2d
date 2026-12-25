@@ -117,7 +117,7 @@ class Entity:
         
         self.rec=py.Rect(pos[0],pos[1],size[0],size[1])
         self.prevpos=py.Vector2(pos)
-        
+
         self.animation=Animation(image if image else colour,size,facing,status,reverse=True,maxdirection=maxdirection)
         self.facing=facing
         self.status=status
@@ -333,7 +333,7 @@ class Image:
         return image
 
 class Animation:
-    def __init__(self,image,size,direction,status,reverse=True,maxdirection=4):
+    def __init__(self,image,size,direction=None,status=None,reverse=True,maxdirection=4):
         self.image=[{} for _ in range(maxdirection)]
         if status not in self.image[World_parameters.directions[direction]]:
             self.image[World_parameters.directions[direction]][status]=[]
@@ -357,7 +357,7 @@ class Animation:
         img=self.image[World_parameters.directions[key[0] if key[0] else None]][key[1]]
         return img[World_parameters.frame%len(img)]
 
-class text:
+class Text:
     
     def __init__(self,text,pos,size=20,colour=(255,255,255),font="Arial",antialias=True):
         World_parameters.text.append(self)
@@ -464,7 +464,7 @@ def objupdate():
                     entity.vel.x=max(min(entity.vel.x,entity.max_vel.x),-entity.max_vel.x)
                     entity.vel.y=max(min(entity.vel.y,entity.max_vel.y),-entity.max_vel.y)
 
-                entity.moveTo(entity.rec.x+entity.vel.x,entity.rec.y+entity.vel.y)
+                
                 entity.update()
 
             for block in blocks[x][y]:
@@ -474,14 +474,18 @@ def objupdate():
     for x in range(startx,endx):
         for y in range(starty,endy):
             for entity in entities[x][y]:
+
+                entity.moveTo(entity.rec.x,entity.rec.y+entity.vel.y)
+                
                 for r in range(-1,int(entity.load_radius.x)+1):
                     for c in range(-1,int(entity.load_radius.y)+1):
+                        #eneity-entity collision
                         for entity2 in entities[x+r][y+c]:
                                 if entity.id<entity2.id:
                                     if entity!=entity2 and entity.rec.colliderect(entity2.rec):
                                         entity.entity_entity_collision(entity2)
                                         entity2.entity_entity_collision(entity)
-
+                        #entity-block collision y direction
                         if entity.collision:
                             for block in blocks[x+r][y+c]:
                                 if entity.rec.colliderect(block.top) and entity.vel.y>0:
@@ -494,7 +498,14 @@ def objupdate():
                                     if entity.prevpos.y==entity.rec.y:
                                         entity.vel.y=0
                                     entity.entity_block_collision(block,'bottom')
-                                    
+
+                entity.moveTo(entity.rec.x+entity.vel.x,entity.rec.y)
+                
+                for r in range(-1,int(entity.load_radius.x)+1):
+                    for c in range(-1,int(entity.load_radius.y)+1):
+                        #entity-block collision x direction
+                        if entity.collision:
+                            for block in blocks[x+r][y+c]:
                                 if entity.rec.colliderect(block.left) and entity.vel.x>0:
                                     entity.moveTo(block.left.x-entity.rec.width+1,entity.rec.y)
                                     if entity.prevpos.x==entity.rec.x:
@@ -531,7 +542,7 @@ def drawall():
     endy=int(min(len(World_parameters.blocks[0]),current_chunk.y+World_parameters.screen_size.y//World_parameters.chunk_size+1))
 
     offsetx=-World_parameters.camera_offset.x-World_parameters.camera_pos.x
-    offsety=World_parameters.camera_offset.y-World_parameters.camera_pos.y
+    offsety=World_parameters.camera_offset.y-World_parameters.camera_pos.y 
     background_size=World_parameters.background_size
     relative_pos=World_parameters.background_relative_pos
 
