@@ -464,7 +464,7 @@ def objupdate():
                     entity.vel.x=max(min(entity.vel.x,entity.max_vel.x),-entity.max_vel.x)
                     entity.vel.y=max(min(entity.vel.y,entity.max_vel.y),-entity.max_vel.y)
 
-                entity.moveTo(entity.rec.x+entity.vel.x,entity.rec.y+entity.vel.y)
+                
                 entity.update()
 
             for block in blocks[x][y]:
@@ -474,14 +474,18 @@ def objupdate():
     for x in range(startx,endx):
         for y in range(starty,endy):
             for entity in entities[x][y]:
+
+                entity.moveTo(entity.rec.x,entity.rec.y+entity.vel.y)
+                
                 for r in range(-1,int(entity.load_radius.x)+1):
                     for c in range(-1,int(entity.load_radius.y)+1):
+                        #eneity-entity collision
                         for entity2 in entities[x+r][y+c]:
                                 if entity.id<entity2.id:
                                     if entity!=entity2 and entity.rec.colliderect(entity2.rec):
                                         entity.entity_entity_collision(entity2)
                                         entity2.entity_entity_collision(entity)
-
+                        #entity-block collision y direction
                         if entity.collision:
                             for block in blocks[x+r][y+c]:
                                 if entity.rec.colliderect(block.top) and entity.vel.y>0:
@@ -494,7 +498,14 @@ def objupdate():
                                     if entity.prevpos.y==entity.rec.y:
                                         entity.vel.y=0
                                     entity.entity_block_collision(block,'bottom')
-                                    
+
+                entity.moveTo(entity.rec.x+entity.vel.x,entity.rec.y)
+                
+                for r in range(-1,int(entity.load_radius.x)+1):
+                    for c in range(-1,int(entity.load_radius.y)+1):
+                        #entity-block collision x direction
+                        if entity.collision:
+                            for block in blocks[x+r][y+c]:
                                 if entity.rec.colliderect(block.left) and entity.vel.x>0:
                                     entity.moveTo(block.left.x-entity.rec.width+1,entity.rec.y)
                                     if entity.prevpos.x==entity.rec.x:
@@ -531,7 +542,7 @@ def drawall():
     endy=int(min(len(World_parameters.blocks[0]),current_chunk.y+World_parameters.screen_size.y//World_parameters.chunk_size+1))
 
     offsetx=-World_parameters.camera_offset.x-World_parameters.camera_pos.x
-    offsety=World_parameters.camera_offset.y-World_parameters.camera_pos.y
+    offsety=World_parameters.camera_offset.y-World_parameters.camera_pos.y 
     background_size=World_parameters.background_size
     relative_pos=World_parameters.background_relative_pos
 
