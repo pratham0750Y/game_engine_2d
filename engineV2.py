@@ -98,9 +98,9 @@ def init(screensize,world_size,freezex=False,freezey=False,fps=60,gravity=None,c
 
 def camera_update():
     if World_parameters.camera_follow is not None:
-        World_parameters.camera_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else 0, World_parameters.camera_follow.rec.y if not World_parameters.freezey else 0)+World_parameters.camera_offset
+        World_parameters.camera_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else World_parameters.camera_pos.x, World_parameters.camera_follow.rec.y if not World_parameters.freezey else World_parameters.camera_pos.y)+World_parameters.camera_offset
         World_parameters.camera_pos-=World_parameters.camera_offset
-        World_parameters.background_relative_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else 0, World_parameters.camera_follow.rec.y if not World_parameters.freezey else 0)*World_parameters.background_speed
+        World_parameters.background_relative_pos=py.Vector2(World_parameters.camera_follow.rec.x if not World_parameters.freezex else World_parameters.camera_pos.x, World_parameters.camera_follow.rec.y if not World_parameters.freezey else World_parameters.camera_pos.y)*World_parameters.background_speed
     
     if World_parameters.infinitex:
         World_parameters.background_relative_pos.x%=World_parameters.background_size.x
@@ -185,7 +185,12 @@ class Entity:
 
     def focus(self,offset=(0,0)):
         World_parameters.camera_follow=self
+        World_parameters.camera_pos=py.Vector2(self.rec.x,self.rec.y)
         World_parameters.camera_offset=py.Vector2(-offset[0],offset[1])
+    
+    def unfocus(self):
+        World_parameters.camera_follow=None
+        World_parameters.camera_offset=py.Vector2(0,0)
 
 
 class Block:
@@ -479,16 +484,6 @@ def objupdate():
 
                         if entity.collision:
                             for block in blocks[x+r][y+c]:
-                                if entity.rec.colliderect(block.left) and entity.vel.x>0:
-                                    entity.moveTo(block.left.x-entity.rec.width+1,entity.rec.y)
-                                    if entity.prevpos.x==entity.rec.x:
-                                        entity.vel.x=0
-                                    entity.entity_block_collision(block,'left')
-                                elif entity.rec.colliderect(block.right) and entity.vel.x<0:
-                                    entity.moveTo(block.right.x,entity.rec.y)
-                                    if entity.prevpos.x==entity.rec.x:
-                                        entity.vel.x=0
-                                    entity.entity_block_collision(block,'right')
                                 if entity.rec.colliderect(block.top) and entity.vel.y>0:
                                     entity.moveTo(entity.rec.x,block.top.y-entity.rec.height+1)
                                     if entity.prevpos.y==entity.rec.y:
@@ -499,6 +494,19 @@ def objupdate():
                                     if entity.prevpos.y==entity.rec.y:
                                         entity.vel.y=0
                                     entity.entity_block_collision(block,'bottom')
+                                    
+                                if entity.rec.colliderect(block.left) and entity.vel.x>0:
+                                    entity.moveTo(block.left.x-entity.rec.width+1,entity.rec.y)
+                                    if entity.prevpos.x==entity.rec.x:
+                                        entity.vel.x=0
+                                    entity.entity_block_collision(block,'left')
+                                elif entity.rec.colliderect(block.right) and entity.vel.x<0:
+                                    entity.moveTo(block.right.x,entity.rec.y)
+                                    if entity.prevpos.x==entity.rec.x:
+                                        entity.vel.x=0
+                                    entity.entity_block_collision(block,'right')
+                                    
+                                
 
     #late update
     for x in range(startx,endx):
